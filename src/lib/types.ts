@@ -42,11 +42,26 @@ export type DayWeight = {
   direction: "up" | "down" | null; // this week's avg vs last week's
 };
 
-export type Point = { x: number; y: number }; // 0–1, y=0 is top
+// Chart coordinates are 0–1 (y=0 is the top); text fields are for the drag-to-read headline.
+export type ChartPoint = {
+  x: number;
+  y: number; // the weigh-in
+  lineY: number; // where the line passes on this day
+  clipped: boolean; // outlier pinned to the chart edge
+  gap: boolean; // missed day(s) since the previous weigh-in
+  label: string;
+  weight: string;
+  avg: string;
+};
 
 export type WeightView = {
   range: string;
   todayWeight: number | null;
   headline: { weight: string; change: string; direction: "up" | "down" | null; period: string } | null;
-  chart: { dots: Point[]; avg: Point[]; yLabels: { y: number; label: string }[]; xLabels: [string, string] } | null;
+  chart: {
+    daily: boolean; // true: the line joins weigh-ins; false: the line is the 7-day average
+    points: ChartPoint[];
+    yLabels: { y: number; label: string }[];
+    ticks: { x: number; label: string }[];
+  } | null;
 };

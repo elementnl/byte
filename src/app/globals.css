@@ -897,21 +897,16 @@ body {
   animation: ring-in 0.9s var(--ease) backwards;
 }
 
-/* Weight chart: trend line draws left to right, dots fade in along it */
-@keyframes draw {
+/* Weight chart: everything is revealed left to right */
+@keyframes reveal {
   from {
-    stroke-dashoffset: 1;
+    transform: scaleX(0);
   }
 }
 
-.chart-avg {
-  stroke-dasharray: 1;
-  animation: draw 0.9s var(--ease) 0.1s backwards;
-}
-
-.chart-dot {
-  animation: fade-in 0.4s var(--ease) backwards;
-  animation-delay: calc(var(--x, 0) * 600ms);
+.chart-reveal {
+  transform-origin: left;
+  animation: reveal 0.9s var(--ease) 0.1s backwards;
 }
 
 /* Sheets slide away on close */
@@ -1058,12 +1053,47 @@ body {
   opacity: 0.45;
 }
 
-.chart-avg {
+.chart-dot.on-line {
+  fill: var(--pro);
+  opacity: 1;
+}
+
+/* Outlier pinned to the edge: hollow, so it reads as "off the chart" */
+.chart-dot.clipped {
+  fill: var(--surface);
+  stroke: var(--muted);
+  stroke-width: 1.5;
+  opacity: 1;
+}
+
+.chart-line {
   fill: none;
   stroke: var(--pro);
   stroke-width: 2.5;
   stroke-linecap: round;
-  stroke-linejoin: round;
+}
+
+/* Stretch with missed day(s): lighter, since the line is a guess there */
+.chart-line.gap {
+  opacity: 0.3;
+}
+
+.chart-hit {
+  fill: transparent;
+  touch-action: pan-y; /* vertical swipes still scroll the page */
+  cursor: crosshair;
+}
+
+.chart-scrub line {
+  stroke: var(--text);
+  stroke-opacity: 0.25;
+  stroke-width: 1;
+}
+
+.chart-scrub circle {
+  fill: var(--surface);
+  stroke: var(--pro);
+  stroke-width: 2.5;
 }
 
 .legend {
@@ -1086,6 +1116,10 @@ body {
   height: 7px;
   border-radius: 50%;
   opacity: 0.45;
+}
+
+.legend-line.faded {
+  opacity: 0.3;
 }
 
 .legend-line {

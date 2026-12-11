@@ -45,10 +45,17 @@ assert.equal(dw.direction, "down"); // avg 184 now vs 190 a week ago
 assert.equal(dayWeight([w[3]], "2026-11-06").direction, null);
 assert.equal(dayWeight(w, "2026-11-05").value, null);
 const wv = weightView(w, "7", today);
-assert.equal(wv.chart?.dots.length, 3); // 10-31..11-06
+assert.equal(wv.chart?.points.length, 3); // 10-31..11-06
+assert.deepEqual(wv.chart?.points.map((p) => p.gap), [false, true, true]); // 11-01, 11-04, 11-06
+assert.equal(wv.chart?.ticks.length, 7);
 assert.equal(wv.todayWeight, 182);
 assert.deepEqual(wv.headline, { weight: "182.0 lbs", change: "4.0 lbs", direction: "down", period: "Past week" }); // avg 188 → 184
-assert.equal(wv.chart?.avg.at(-1)?.x, 1);
+assert.equal(wv.chart?.points.at(-1)?.x, 1);
+// One bad entry gets pinned to the edge instead of stretching the scale
+const odd = [180, 181, 156, 180.5, 180, 179.5].map((weight, i) => ({ date: addDays(today, i - 5), weight }));
+const ov = weightView(odd, "7", today).chart!;
+assert.ok(ov.points[2].clipped && !ov.points[0].clipped);
+assert.ok(Number(ov.yLabels[2].label) > 170);
 assert.equal(weightView([], "30", today).chart, null);
 assert.equal(parseWeight("182.46"), 182.5);
 assert.equal(parseWeight(true), null);

@@ -45,6 +45,27 @@ export function rangeStart(range: WeightRange, today: string) {
   return range === "all" ? null : addDays(today, -(Number(range) - 1));
 }
 
+const median = (xs: number[]) => {
+  const s = [...xs].sort((a, b) => a - b);
+  const m = Math.floor(s.length / 2);
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+};
+
+// Axis labels along the bottom: weekdays for a week, then dates spaced to fit.
+function ticks(range: WeightRange, start: string, today: string, span: number) {
+  const at = (d: string, label: string) => ({ x: daysBetween(start, d) / span, label });
+  if (range === "7") {
+    return Array.from({ length: 7 }, (_, i) => addDays(start, i)).map((d) => at(d, format(d, { weekday: "narrow" })));
+  }
+  const step = range === "30" ? 7 : range === "90" ? 30 : Math.max(Math.round(span / 3), 1);
+  const out = [];
+  for (let back = 0; back <= span; back += step) {
+    const d = addDays(today, -back);
+    out.unshift(at(d, back === 0 ? "Today" : format(d, span > 300 ? { month: "short", year: "2-digit" } : { month: "short", day: "numeric" })));
+  }
+  return out.filter((t) => t.label === "Today" || t.x > 0.08 || out.length < 3); // keep labels from colliding with the left edge
+}
+
 // `rows` must include the 6 days before the range start so the first averages are complete.
 export function weightView(rows: Row[], range: WeightRange, today: string): WeightView {
   const start = rangeStart(range, today) ?? rows[0]?.date ?? today;
@@ -55,13 +76,22 @@ export function weightView(rows: Row[], range: WeightRange, today: string): Weig
   const first = points[0];
   const last = points[points.length - 1];
   const change = Math.round((last.avg - first.avg) * 10) / 10; // trend change, so one noisy day doesn't skew it
+  // A week is too short for a 7-day average to mean anything: plot the weigh-ins themselves.
+  const daily = range === "7";
 
-  const values = points.flatMap((p) => [p.weight, p.avg]);
+  // Scale to the trend and the typical weigh-ins, so one stray entry can't flatten the chart.
+  // Outliers (far from their trend, by a median-based tolerance) are pinned to the chart's edge instead.
+  const mid = median(points.map((p) => p.weight));
+  const ref = (p: (typeof points)[number]) => (daily ? mid : p.avg);
+  const tolerance = Math.max(2.5, 3 * median(points.map((p) => Math.abs(p.weight - ref(p)))));
+  const inliers = points.filter((p) => Math.abs(p.weight - ref(p)) <= tolerance).map((p) => p.weight);
+  const values = daily ? inliers : [...points.map((p) => p.avg), ...inliers];
   const pad = Math.max((Math.max(...values) - Math.min(...values)) * 0.15, 1);
   const lo = Math.min(...values) - pad;
   const hi = Math.max(...values) + pad;
+  const y = (v: number) => (hi - v) / (hi - lo);
+  const clamp = (v: number) => Math.min(Math.max(v, 0), 1);
   const span = Math.max(daysBetween(start, today), 1);
-  const pt = (date: string, v: number) => ({ x: daysBetween(start, date) / span, y: (hi - v) / (hi - lo) });
 
   return {
     range,
@@ -73,10 +103,19 @@ export function weightView(rows: Row[], range: WeightRange, today: string): Weig
       period: PERIODS[range],
     },
     chart: {
-      dots: points.map((p) => pt(p.date, p.weight)),
-      avg: points.map((p) => pt(p.date, p.avg)),
-      yLabels: [hi, (hi + lo) / 2, lo].map((v) => ({ y: (hi - v) / (hi - lo), label: v.toFixed(0) })),
-      xLabels: [format(start, { month: "short", day: "numeric" }), "Today"],
+      daily,
+      points: points.map((p, i) => ({
+        x: daysBetween(start, p.date) / span,
+        y: clamp(y(p.weight)),
+        lineY: clamp(y(daily ? p.weight : p.avg)),
+        clipped: y(p.weight) < 0 || y(p.weight) > 1,
+        gap: i > 0 && daysBetween(points[i - 1].date, p.date) > 1, // missed day(s) before this one
+        label: p.date === today ? "Today" : format(p.date, { weekday: "short", month: "short", day: "numeric" }),
+        weight: `${fmt(p.weight)} ${WEIGHT_UNIT}`,
+        avg: `${fmt(p.avg)} ${WEIGHT_UNIT}`,
+      })),
+      yLabels: [hi, (hi + lo) / 2, lo].map((v) => ({ y: y(v), label: v.toFixed(0) })),
+      ticks: ticks(range, start, today, span),
     },
   };
 }
