@@ -65,11 +65,11 @@ export default function LogPage() {
               {day.weight.display}
               <span> {WEIGHT_UNIT}</span>
             </strong>
-            {day.weight.avg && (
+            {day.weight.trend && (
               <small className="weigh-trend">
-                7-Day Avg: <b>{day.weight.avg}</b> {WEIGHT_UNIT}
-                {day.weight.direction === "up" && <CaretUp size={12} weight="fill" aria-label="up from last week" />}
-                {day.weight.direction === "down" && <CaretDown size={12} weight="fill" aria-label="down from last week" />}
+                Trend: <b>{day.weight.trend}</b> {WEIGHT_UNIT}
+                {day.weight.direction === "up" && <CaretUp size={12} weight="fill" aria-label="trending up" />}
+                {day.weight.direction === "down" && <CaretDown size={12} weight="fill" aria-label="trending down" />}
               </small>
             )}
           </button>

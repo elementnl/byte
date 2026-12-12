@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { addDays, isDate } from "./dates";
 import { calendar, dayMeta, meter } from "./log";
 import { parseEntry, parseGoal, parseWeight } from "./validate";
-import { dayWeight, movingAvg, weightView } from "./weight";
+import { dayWeight, trendSeries, weightView } from "./weight";
 
 assert.equal(addDays("2026-03-01", -1), "2026-02-28");
 assert.equal(addDays("2024-12-31", 1), "2025-01-01");
@@ -38,9 +38,9 @@ const w = [
   { date: "2026-11-04", weight: 184 },
   { date: "2026-11-06", weight: 182 },
 ];
-assert.equal(movingAvg(w, "2026-11-06"), 184);
 const dw = dayWeight(w, "2026-11-06");
-assert.deepEqual([dw.value, dw.display, dw.avg], [182, "182.0", "184.0"]);
+assert.deepEqual([dw.value, dw.display], [182, "182.0"]);
+assert.ok(Number(dw.trend) > 182 && Number(dw.trend) < 190); // smoothed, between the weigh-ins
 assert.equal(dw.direction, "down"); // avg 184 now vs 190 a week ago
 assert.equal(dayWeight([w[3]], "2026-11-06").direction, null);
 assert.equal(dayWeight(w, "2026-11-05").value, null);
@@ -49,7 +49,7 @@ assert.equal(wv.chart?.points.length, 3); // 10-31..11-06
 assert.deepEqual(wv.chart?.points.map((p) => p.gap), [false, true, true]); // 11-01, 11-04, 11-06
 assert.equal(wv.chart?.ticks.length, 7);
 assert.equal(wv.todayWeight, 182);
-assert.deepEqual(wv.headline, { weight: "182.0 lbs", change: "4.0 lbs", direction: "down", period: "Past week" }); // avg 188 → 184
+assert.deepEqual(wv.headline, { weight: "182.0 lbs", change: "4.6 lbs", direction: "down", period: "Past week" }); // trend change across the week
 assert.equal(wv.chart?.points.at(-1)?.x, 1);
 // One bad entry gets pinned to the edge instead of stretching the scale
 const odd = [180, 181, 156, 180.5, 180, 179.5].map((weight, i) => ({ date: addDays(today, i - 5), weight }));
@@ -59,5 +59,17 @@ assert.ok(Number(ov.yLabels[2].label) > 170);
 assert.equal(weightView([], "30", today).chart, null);
 assert.equal(parseWeight("182.46"), 182.5);
 assert.equal(parseWeight(true), null);
+
+// Trend vs Happy Scale, on the weigh-ins from its logbook (it showed 164.7, ↓1.3/wk on 12-12)
+const hs = [167.7, 167.0, 167.4, 167.0, 165.2, 168.0, 165.5, 164.8, 164.5, 163.8];
+const hsRows = [1, 2, 3, 4, 5, 7, 9, 10, 11, 12].map((d, i) => ({ date: `2026-12-${String(d).padStart(2, "0")}`, weight: hs[i] }));
+const hsEnd = trendSeries(hsRows).get("2026-12-12")!;
+console.log("trend vs Happy Scale 164.7, -1.3/wk:", hsEnd.trend.toFixed(2), hsEnd.perWeek.toFixed(2));
+assert.ok(Math.abs(hsEnd.trend - 164.7) < 0.7 && hsEnd.perWeek < 0);
+const hsStats = weightView(hsRows, "30", "2026-12-12").stats!;
+assert.deepEqual(hsStats.high, { value: "168.0", note: "5 days ago" });
+assert.deepEqual(hsStats.low, { value: "163.8", note: "Today" });
+assert.equal(hsStats.latest.value, "163.8");
+assert.equal(hsStats.trend.direction, "down");
 
 console.log("ok");

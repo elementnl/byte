@@ -38,8 +38,8 @@ export type Settings = { calorieGoal: number | null; proteinGoal: number | null;
 export type DayWeight = {
   value: number | null;
   display: string | null;
-  avg: string | null;
-  direction: "up" | "down" | null; // this week's avg vs last week's
+  trend: string | null; // Happy Scale-style trend weight
+  direction: "up" | "down" | null; // which way the trend is heading
 };
 
 // Chart coordinates are 0–1 (y=0 is the top); text fields are for the drag-to-read headline.
@@ -51,15 +51,18 @@ export type ChartPoint = {
   gap: boolean; // missed day(s) since the previous weigh-in
   label: string;
   weight: string;
-  avg: string;
+  trend: string;
 };
+
+type Stat = { value: string; note: string };
 
 export type WeightView = {
   range: string;
   todayWeight: number | null;
+  stats: { high: Stat | null; low: Stat | null; latest: Stat; trend: Stat & { direction: "up" | "down" | null } } | null;
   headline: { weight: string; change: string; direction: "up" | "down" | null; period: string } | null;
   chart: {
-    daily: boolean; // true: the line joins weigh-ins; false: the line is the 7-day average
+    daily: boolean; // true: the line joins weigh-ins; false: the line is the trend
     points: ChartPoint[];
     yLabels: { y: number; label: string }[];
     ticks: { x: number; label: string }[];

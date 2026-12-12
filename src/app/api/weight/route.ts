@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
 import { WEIGHT_RANGES, type WeightRange } from "@/constants";
 import { body, context, fail } from "@/server/http";
-import { addDays, isDate } from "@/server/dates";
+import { isDate } from "@/server/dates";
 import { db } from "@/server/supabase";
 import { parseWeight } from "@/server/validate";
-import { fetchWeights, rangeStart, weightView } from "@/server/weight";
+import { fetchWeights, weightView } from "@/server/weight";
 
 // GET /api/weight?range=7|30|90|all
 export async function GET(req: Request) {
@@ -14,9 +14,8 @@ export async function GET(req: Request) {
   const range = (new URL(req.url).searchParams.get("range") ?? "30") as WeightRange;
   if (!WEIGHT_RANGES.includes(range)) return fail("Invalid range.");
 
-  const start = rangeStart(range, today);
   try {
-    const rows = await fetchWeights(user.id, start && addDays(start, -6), today);
+    const rows = await fetchWeights(user.id, null, today); // the trend needs the whole history
     return NextResponse.json(weightView(rows, range, today));
   } catch {
     return fail("Couldn't load your weight.", 500);

@@ -11,6 +11,31 @@ import { WeightChart } from "@/components/WeightChart";
 
 const LABELS: Record<WeightRange, string> = { "7": "7D", "30": "30D", "90": "90D", all: "All" };
 
+// Happy Scale-style summary: past-7-day high and low, latest weigh-in, and the trend with its weekly rate.
+function StatTiles({ stats }: { stats: NonNullable<WeightView["stats"]> }) {
+  const tiles = [
+    { key: "high", label: "High", sub: "Past 7 days", stat: stats.high },
+    { key: "low", label: "Low", sub: "Past 7 days", stat: stats.low },
+    { key: "latest", label: "Latest", stat: stats.latest },
+    { key: "trend", label: "Trend", stat: stats.trend },
+  ];
+  return (
+    <div className="stat-tiles">
+      {tiles.map(({ key, label, sub, stat }) => (
+        <div key={key} className={`stat-tile ${key}`}>
+          <small>{label}</small>
+          <strong>{stat?.value ?? "—"}</strong>
+          <span>
+            {key === "trend" && stats.trend.direction === "down" && <CaretDown size={11} weight="fill" aria-label="down" />}
+            {key === "trend" && stats.trend.direction === "up" && <CaretUp size={11} weight="fill" aria-label="up" />}
+            {stat?.note ?? sub}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export default function WeightPage() {
   const [range, setRange] = useState<WeightRange>("30");
   const [view, setView] = useState<WeightView | null>(null);
@@ -48,7 +73,7 @@ export default function WeightPage() {
                 <strong>{point.weight}</strong>
                 <div>
                   {point.label}
-                  {!view.chart.daily && <span>· 7-day avg {point.avg}</span>}
+                  {!view.chart.daily && <span>· Trend {point.trend}</span>}
                 </div>
               </>
             ) : (
@@ -71,7 +96,7 @@ export default function WeightPage() {
                 </>
               ) : (
                 <>
-                  <span className="legend-dot" /> Weigh-in <span className="legend-line" /> 7-day avg
+                  <span className="legend-dot" /> Weigh-in <span className="legend-line" /> Trend
                 </>
               )}
               {view.chart.points.some((p) => p.gap) && (
@@ -81,6 +106,7 @@ export default function WeightPage() {
               )}
             </div>
           </div>
+          {view.stats && <StatTiles stats={view.stats} />}
         </div>
       ) : (
         <div className="empty">

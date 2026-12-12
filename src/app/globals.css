@@ -8,6 +8,7 @@
   --cal: #ff5a1f;
   --pro: #2f6bff;
   --danger: #e5383b;
+  --good: #16a34a;
   --track: #e9e7e0;
   --shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px rgb(0 0 0 / 0.06);
   --radius: 11px;
@@ -37,6 +38,7 @@
   --border: #2a2a26;
   --cal: #ff6a33;
   --pro: #5b8cff;
+  --good: #34c76a;
   --track: #262622;
   --shadow: none;
   --glass-tint: oklch(0.2 0.004 286 / 22%);
@@ -1094,6 +1096,73 @@ body {
   fill: var(--surface);
   stroke: var(--pro);
   stroke-width: 2.5;
+}
+
+/* High / Low / Latest / Trend */
+.stat-tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.stat-tile {
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.stat-tile small {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.stat-tile strong {
+  display: block;
+  margin: 2px 0 1px;
+  font-family: var(--font-display);
+  font-size: 24px;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-tile span {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* Tinted like Happy Scale's cards, kept soft */
+.stat-tile.high {
+  background: color-mix(in srgb, var(--danger) 10%, var(--surface));
+}
+
+.stat-tile.high small {
+  color: var(--danger);
+}
+
+.stat-tile.low {
+  background: color-mix(in srgb, var(--good) 12%, var(--surface));
+}
+
+.stat-tile.low small {
+  color: var(--good);
+}
+
+.stat-tile.trend {
+  background: color-mix(in srgb, var(--pro) 10%, var(--surface));
+}
+
+.stat-tile.trend small,
+.stat-tile.trend span {
+  color: var(--pro);
 }
 
 .legend {

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import type { Day, Entry } from "@/lib/types";
 import { context, fail } from "@/server/http";
-import { addDays, isDate } from "@/server/dates";
+import { isDate } from "@/server/dates";
 import { dayMeta, meter, totals } from "@/server/log";
 import { getSettings } from "@/server/settings";
 import { db } from "@/server/supabase";
@@ -25,7 +25,7 @@ export async function GET(req: Request) {
       .eq("date", date)
       .order("created_at"),
     getSettings(user.id),
-    fetchWeights(user.id, addDays(date, -12), date).catch(() => []),
+    fetchWeights(user.id, null, date).catch(() => []),
   ]);
   if (error) return fail("Couldn't load your log.", 500);
 
